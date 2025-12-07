@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  fullName  String
+  createdAt DateTime @default(now())
+
+  portfolio Portfolio? // Связь 1 к 1
+}
+
+model Portfolio {
+  id          Int     @id @default(autoincrement())
+  description String?
+  publicLink  String? @unique // Ссылка для публичного доступа
+  studentId   Int     @unique
+  student     Student @relation(fields: [studentId], references: [id])
+
+  projects     Project[]
+  certificates Certificate[]
+  achievements Achievement[]
+}
+
+model Project {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  link        String?
+  imageUrl    String?  // Путь к скриншоту (загружается через Multer)
+  portfolioId Int
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id])
+}
+
+model Certificate {
+  id          Int      @id @default(autoincrement())
+  title       String
+  fileUrl     String   // Путь к файлу диплома/сертификата
+  portfolioId Int
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id])
+}
+
+model Achievement {
+  id          Int      @id @default(autoincrement())
+  title       String
+  date        DateTime
+  portfolioId Int
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id])
+}
