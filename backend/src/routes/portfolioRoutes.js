@@ -4,6 +4,8 @@ const controller = require('../controllers/portfolioController');
 const authMiddleware = require('../middleware/authMiddleware');
 
 // GET
+router.get('/feed', authMiddleware, controller.getProjectsFeed);
+
 router.get('/:id', controller.getPortfolio);
 
 // POST (Добавление)

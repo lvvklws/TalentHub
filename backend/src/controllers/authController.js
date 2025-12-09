@@ -65,7 +65,11 @@ class AuthController {
         return res.status(400).json({ message: "Введен неверный пароль" });
       }
 
-      const token = jwt.sign({ id: student.id }, SECRET_KEY, { expiresIn: '24h' });
+      const token = jwt.sign(
+    { id: student.id }, 
+    process.env.JWT_SECRET, 
+    { expiresIn: '7d' } // Установите 7 дней или другой срок
+);
       
       console.log("Login success:", student.id);
       return res.json({ token, studentId: student.id, fullName: student.fullName });

@@ -1,0 +1,39 @@
+services:
+  backend:
+    build: ./backend
+    container_name: talenthub-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - JWT_SECRET=352346246
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/talenthub
+    depends_on:
+      - db
+    command: sh -c "npm run db:generate && npm run db:push && npm start"
+
+  frontend:
+    build: ./frontend
+    container_name: talenthub-frontend
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_API_URL=http://backend:5000/api
+    depends_on:
+      - backend
+
+  db:
+    image: postgres:15-alpine
+    container_name: talenthub-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: talenthub
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

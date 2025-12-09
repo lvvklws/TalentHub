@@ -42,7 +42,10 @@ model Project {
 model Certificate {
   id          Int      @id @default(autoincrement())
   title       String
-  fileUrl     String   // Путь к файлу диплома/сертификата
+  issuer      String  
+  date        DateTime
+  link        String?
+  fileUrl     String?   // Путь к файлу диплома/сертификата
   portfolioId Int
   portfolio   Portfolio @relation(fields: [portfolioId], references: [id])
 }
@@ -50,6 +53,7 @@ model Certificate {
 model Achievement {
   id          Int      @id @default(autoincrement())
   title       String
+  description String
   date        DateTime
   portfolioId Int
   portfolio   Portfolio @relation(fields: [portfolioId], references: [id])
