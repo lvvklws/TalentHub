@@ -1,117 +1,132 @@
-import React, { useState } from 'react';
-import axios from '../axios';
-import { useNavigate, Link } from 'react-router-dom';
-import { LogIn, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import Card from '../components/ui/Card';
+import { EnvelopeIcon, LockClosedIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 
 const Login = () => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [blockError, setBlockError] = useState(null);
+  const { login } = useAuth();
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    email: '',
-    password: ''
-  });
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false); // Состояние для загрузки
-
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    setError(''); // Сбрасываем ошибку при изменении формы
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setIsLoading(true);
-
+    setLoading(true);
+    setBlockError(null);
+    
     try {
-      const response = await axios.post('/auth/login', formData);
+      await login(email, password);
+      navigate('/feed');
+    } catch (error) {
+      console.error('Login error:', error);
       
-      // Получаем токен и данные из ответа
-      const { token, studentId, fullName } = response.data;
-
-      // Сохраняем в localStorage
-      localStorage.setItem('token', token);
-      localStorage.setItem('studentId', studentId);
-      localStorage.setItem('fullName', fullName);
-
-      // Перенаправляем в личный кабинет с полной перезагрузкой
-      // Это нужно, чтобы обновился Header (появилась кнопка "Выйти")
-      window.location.href = '/dashboard'; 
-      
-    } catch (err) {
-      console.error("Login Error:", err);
-      // Показываем ошибку от сервера или общую
-      setError(err.response?.data?.message || 'Неверный логин или пароль. Попробуйте снова.');
+      // Проверяем, не заблокирован ли пользователь
+      if (error.response?.status === 403) {
+        const blockData = error.response?.data;
+        setBlockError({
+          message: blockData?.message || 'Ваш аккаунт заблокирован',
+          reason: blockData?.reason,
+          until: blockData?.blockedUntil
+        });
+      }
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
-  return (
-    <div className="flex justify-center items-center min-h-[80vh]">
-      <form 
-        onSubmit={handleSubmit} 
-        className="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md border border-gray-100/70"
-      >
-        <div className="flex justify-center mb-6 text-indigo-600">
-          <LogIn size={48} className="text-indigo-600" />
-        </div>
-        <h2 className="text-3xl font-extrabold text-center mb-6 text-slate-800">Вход в TalentHub</h2>
+  const formatDate = (dateString) => {
+    if (!dateString) return 'навсегда';
+    const date = new Date(dateString);
+    return date.toLocaleString('ru-RU', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
 
-        {/* Блок сообщения об ошибке */}
-        {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded-lg mb-4 text-sm font-medium animate-fade-in">
-            {error}
+  return (
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+      <Card className="max-w-md w-full">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl font-bold text-gray-900">TalentHub</h2>
+          <p className="mt-2 text-gray-600">Войдите в свой аккаунт</p>
+        </div>
+
+        {/* Блок с ошибкой блокировки */}
+        {blockError && (
+          <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
+            <div className="flex items-start space-x-3">
+              <ExclamationTriangleIcon className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <h3 className="text-sm font-medium text-red-800">
+                  {blockError.message}
+                </h3>
+                {blockError.reason && (
+                  <p className="text-sm text-red-700 mt-1">
+                    <span className="font-medium">Причина:</span> {blockError.reason}
+                  </p>
+                )}
+                {blockError.until && (
+                  <p className="text-sm text-red-700 mt-1">
+                    <span className="font-medium">До:</span> {formatDate(blockError.until)}
+                  </p>
+                )}
+                <p className="text-xs text-red-600 mt-2">
+                  Если вы считаете, что это ошибка, свяжитесь с администрацией
+                </p>
+              </div>
+            </div>
           </div>
         )}
 
-        <div className="mb-4">
-          <label className="block text-gray-700 text-sm font-medium mb-2">Email</label>
-          <input
-            name="email"
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <Input
+            label="Email"
             type="email"
-            placeholder="student@example.com"
-            value={formData.email}
-            onChange={handleChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-150"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            icon={EnvelopeIcon}
             required
-            disabled={isLoading}
+            placeholder="your@email.com"
+            disabled={loading}
           />
-        </div>
 
-        <div className="mb-6">
-          <label className="block text-gray-700 text-sm font-medium mb-2">Пароль</label>
-          <input
-            name="password"
+          <Input
+            label="Пароль"
             type="password"
-            placeholder="********"
-            value={formData.password}
-            onChange={handleChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-150"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            icon={LockClosedIcon}
             required
-            disabled={isLoading}
+            placeholder="••••••••"
+            disabled={loading}
           />
-        </div>
 
-        <button
-          type="submit"
-          className={`w-full flex items-center justify-center gap-2 font-bold py-2.5 px-4 rounded-lg transition duration-200 ${
-            isLoading 
-              ? 'bg-blue-400 cursor-not-allowed' 
-              : 'bg-blue-600 text-white hover:bg-blue-700 shadow-md hover:shadow-lg'
-          }`}
-          disabled={isLoading}
-        >
-          {isLoading && <Loader2 size={20} className="animate-spin" />}
-          {isLoading ? 'Вход...' : 'Войти в систему'}
-        </button>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={loading}
+            className="w-full"
+          >
+            Войти
+          </Button>
+        </form>
 
-        <div className="mt-6 text-center text-sm">
-          <span className="text-gray-600">Нет аккаунта? </span>
-          <Link to="/register" className="text-blue-600 hover:text-blue-700 hover:underline font-semibold transition">
+        <p className="mt-6 text-center text-sm text-gray-600">
+          Нет аккаунта?{' '}
+          <Link to="/register" className="font-medium text-blue-600 hover:text-blue-500">
             Зарегистрироваться
           </Link>
-        </div>
-      </form>
+        </p>
+      </Card>
     </div>
   );
 };
